@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MindVault – Semantische Suche (Demo)</title>
+
+  <style>
+    :root{
+      --bg:#081426;
+      --panel: rgba(255,255,255,0.04);
+      --border: rgba(255,255,255,0.10);
+      --turq:#1fd1c1;
+      --gray:#9fb3c8;
+      --white:#ffffff;
+    }
+
+    *{ box-sizing:border-box; margin:0; padding:0; font-family: Inter, Arial, sans-serif; }
+
+    body{
+      background: linear-gradient(180deg,#081426,#0a1a2f);
+      color: var(--white);
+      min-height:100vh;
+    }
+
+    /* Topbar */
+    .topbar{
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(14px);
+      background: rgba(8,20,38,0.65);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 10%;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 14px;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-weight:700;
+      color: var(--turq);
+      letter-spacing:0.02em;
+      white-space:nowrap;
+    }
+
+    .tokens{
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 999px;
+      color: var(--turq);
+      font-size: 0.92rem;
+      white-space:nowrap;
+    }
+
+    /* Layout */
+    .wrap{
+      padding: 40px 10% 70px;
+    }
+
+    h1{
+      font-size: 2.4rem;
+      margin-bottom: 10px;
+    }
+    .sub{
+      color: var(--gray);
+      max-width: 820px;
+      line-height: 1.7;
+    }
+
+    /* Search */
+    .searchbar{
+      margin-top: 22px;
+      display:flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items:center;
+    }
+
+    .search{
+      flex: 1;
+      min-width: 260px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 14px;
+      display:flex;
+      gap: 10px;
+      align-items:center;
+    }
+
+    .search input{
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--white);
+      font-size: 1rem;
+    }
+
+    .chiprow{
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .chip{
+      cursor:pointer;
+      user-select:none;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(31,209,193,0.20);
+      background: rgba(31,209,193,0.08);
+      color: var(--white);
+      font-size: 0.9rem;
+      transition: .2s;
+    }
+    .chip:hover{ transform: translateY(-1px); border-color: rgba(31,209,193,0.35); }
+
+    .btn{
+      display:inline-block;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--turq);
+      color: #001b1b;
+      font-weight: 700;
+      border: none;
+      cursor:pointer;
+      transition: .2s;
+    }
+    .btn:hover{ transform: translateY(-1px); box-shadow: 0 0 28px rgba(31,209,193,0.25); }
+
+    /* Results */
+    .meta{
+      margin-top: 22px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--gray);
+      font-size: 0.95rem;
+    }
+
+    .grid{
+      margin-top: 18px;
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 22px;
+    }
+
+    .card{
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      transition: .25s;
+      cursor: pointer;
+    }
+    .card:hover{
+      transform: translateY(-4px);
+      box-shadow: 0 18px 50px rgba(0,0,0,0.28);
+      border-color: rgba(31,209,193,0.20);
+    }
+
+    .thumb{
+      height: 120px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size: 2rem;
+      background: linear-gradient(135deg, #0f2a3a, #123c46);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .title{
+      font-weight: 650;
+      margin-bottom: 6px;
+    }
+    .desc{
+      color: var(--gray);
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+
+    .tags{
+      display:flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag{
+      font-size: 0.78rem;
+      color: var(--turq);
+      border: 1px solid rgba(31,209,193,0.20);
+      background: rgba(31,209,193,0.06);
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+
+    .empty{
+      margin-top: 28px;
+      padding: 22px;
+      border-radius: 18px;
+      border: 1px dashed rgba(255,255,255,0.16);
+      color: var(--gray);
+      background: rgba(255,255,255,0.02);
+      display:none;
+    }
+
+    footer{
+      padding: 40px 10%;
+      color: var(--gray);
+      border-top: 1px solid var(--border);
+      text-align:center;
+      font-size: 0.9rem;
+      background: rgba(0,0,0,0.10);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <div class="brand">MindVault · Demo</div>
+    <div class="tokens">🧠 Tokens: <span id="tokenCount">8.420</span></div>
+  </div>
+
+  <div class="wrap">
+    <h1>Semantische Suche (Mock)</h1>
+    <p class="sub">
+      Diese Demo simuliert „semantische“ Suche über hinterlegte Tags & Bedeutungen.
+      Beispiel: Wenn du <b>Winter</b> eingibst, siehst du nur Assets, die mit Winter/Schnee/Kälte getaggt sind.
+    </p>
+
+    <div class="searchbar">
+      <div class="search">
+        <span style="color:var(--turq)">🔎</span>
+        <input id="q" type="text" placeholder='z.B. "Winter", "rot", "dampf", "portrait", "produkt", "nacht"' />
+      </div>
+      <button class="btn" id="clearBtn">Zurücksetzen</button>
+    </div>
+
+    <div class="chiprow">
+      <span class="chip" data-fill="winter">Winter</span>
+      <span class="chip" data-fill="rot dampf winter">rot + Dampf</span>
+      <span class="chip" data-fill="portrait studio">Portrait</span>
+      <span class="chip" data-fill="produkt clean">Produkt</span>
+      <span class="chip" data-fill="nacht neon">Nacht/Neon</span>
+    </div>
+
+    <div class="meta">
+      <div>Suchbegriff: <span id="queryLabel" style="color:var(--white)">—</span></div>
+      <div>Treffer: <span id="countLabel" style="color:var(--white)">0</span></div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="empty" id="empty">
+      Keine passenden Ergebnisse gefunden. Probiere z. B. „Winter“, „rot“, „dampf“ oder „portrait“.
+    </div>
+  </div>
+
+  <footer>
+    © 2026 MindVault · Demo-UI (Mock) · DSGVO-konform
+  </footer>
+
+<script>
+  // --- Demo-Daten: hier „simulierst“ du Semantik über Tags ---
+  // Wichtig: Wenn du "Winter" eingibst, sollen NICHT-Winter-Assets weg sein.
+  // Das passiert über passende Tags wie winter/schnee/kalt/eis.
+  const assets = [
+    {
+      id: "A01",
+      icon: "❄️",
+      title: "Winterkampagne – Schneelandschaft",
+      desc: "Outdoor, kalt, Berge, klare Stimmung.",
+      tags: ["winter","schnee","kalt","outdoor","berge","landschaft","weiß"]
+    },
+    {
+      id: "A02",
+      icon: "🌫️",
+      title: "Rote Winteraufnahme mit Dampf",
+      desc: "Szene mit warm-kaltem Kontrast und Dampf.",
+      tags: ["winter","rot","dampf","stimmung","outdoor","kalt","kontrast"]
+    },
+    {
+      id: "A03",
+      icon: "🏙️",
+      title: "Neon City – Nachtshot",
+      desc: "Urban, neon, dunkel, moderne Ästhetik.",
+      tags: ["nacht","neon","urban","city","kontrast","licht"]
+    },
+    {
+      id: "A04",
+      icon: "📦",
+      title: "Produktfoto – Clean Setup",
+      desc: "Minimal, neutral, perfekt für E-Commerce.",
+      tags: ["produkt","clean","studio","minimal","neutral","ecommerce"]
+    },
+    {
+      id: "A05",
+      icon: "🧑‍🎨",
+      title: "Portrait – Studio Softlight",
+      desc: "Portrait, weiches Licht, professionell.",
+      tags: ["portrait","studio","softlight","mensch","neutral","headshot"]
+    },
+    {
+      id: "A06",
+      icon: "🌲",
+      title: "Herbstwald – Goldene Stunde",
+      desc: "Warm, orange, Natur, Outdoor.",
+      tags: ["herbst","wald","warm","orange","natur","outdoor"]
+    },
+    {
+      id: "A07",
+      icon: "🧊",
+      title: "Eistextur – Macro",
+      desc: "Detailaufnahme, frostige Oberfläche.",
+      tags: ["winter","eis","kalt","macro","textur","detail"]
+    },
+    {
+      id: "A08",
+      icon: "📄",
+      title: "Brand Guidelines (PDF)",
+      desc: "Dokument, CI, Farben, Typografie.",
+      tags: ["dokument","brand","ci","guidelines","pdf","design"]
+    }
+  ];
+
+  // Synonyme, um „semantisch“ zu wirken (Mock!)
+  // Beispiel: "winter" matcht auch "schnee", "kalt", "eis".
+  const synonyms = {
+    winter: ["winter","schnee","kalt","eis","frost"],
+    schnee: ["schnee","winter","kalt","frost"],
+    kalt: ["kalt","winter","eis","frost"],
+    dampf: ["dampf","nebel","steam","fog"],
+    rot: ["rot","red","warm"],
+    portrait: ["portrait","headshot","mensch","person","studio"],
+    produkt: ["produkt","product","ecommerce","clean","studio"],
+    nacht: ["nacht","night","neon","dunkel","city","urban"],
+  };
+
+  const grid = document.getElementById("grid");
+  const q = document.getElementById("q");
+  const empty = document.getElementById("empty");
+  const countLabel = document.getElementById("countLabel");
+  const queryLabel = document.getElementById("queryLabel");
+  const clearBtn = document.getElementById("clearBtn");
+
+  function normalize(s){
+    return (s || "").toLowerCase().trim();
+  }
+
+  function expandTerms(input){
+    const terms = normalize(input).split(/\s+/).filter(Boolean);
+    const expanded = new Set();
+    for (const t of terms){
+      expanded.add(t);
+      if (synonyms[t]){
+        synonyms[t].forEach(x => expanded.add(x));
+      }
+    }
+    return [...expanded];
+  }
+
+  function matches(asset, input){
+    const raw = normalize(input);
+    if (!raw) return true;
+
+    const expanded = expandTerms(raw);
+
+    // AND-Logik: alle eingegebenen Begriffe müssen "irgendwie" matchen
+    // (über Expanded Synonyms). Dadurch wirkt's „semantischer“.
+    const userTerms = normalize(input).split(/\s+/).filter(Boolean);
+
+    return userTerms.every(term => {
+      const candidates = synonyms[term] ? synonyms[term].map(normalize) : [normalize(term)];
+      return candidates.some(c => asset.tags.map(normalize).includes(c));
+    });
+  }
+
+  function render(list){
+    grid.innerHTML = "";
+    for (const a of list){
+      const el = document.createElement("div");
+      el.className = "card";
+      el.innerHTML = `
+        <div class="thumb">${a.icon}</div>
+        <div class="title">${a.title}</div>
+        <div class="desc">${a.desc}</div>
+        <div class="tags">
+          ${a.tags.slice(0,6).map(t => `<span class="tag">${t}</span>`).join("")}
+        </div>
+      `;
+      grid.appendChild(el);
+    }
+    countLabel.textContent = String(list.length);
+    empty.style.display = list.length ? "none" : "block";
+  }
+
+  function update(){
+    const val = q.value;
+    queryLabel.textContent = val.trim() ? `"${val.trim()}"` : "—";
+    const filtered = assets.filter(a => matches(a, val));
+    render(filtered);
+  }
+
+  // init
+  render(assets);
+  countLabel.textContent = String(assets.length);
+
+  q.addEventListener("input", update);
+  clearBtn.addEventListener("click", () => {
+    q.value = "";
+    update();
+    q.focus();
+  });
+
+  // quick chips
+  document.querySelectorAll(".chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      q.value = chip.getAttribute("data-fill") || "";
+      update();
+      q.focus();
+    });
+  });
+</script>
+</body>
+</html>
